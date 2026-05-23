@@ -22,7 +22,7 @@ export async function GET(req: NextRequest) {
   };
   const badge = categoryColors[category] ?? { bg: "#E1FF82", text: "#141020" };
   const displayTitle = title.length > 72 ? title.slice(0, 69) + "..." : title;
-  const fontSize = displayTitle.length > 50 ? 52 : 62;
+  const fontSize = displayTitle.length > 50 ? 50 : 60;
   const initial = author.charAt(0).toUpperCase();
 
   return new ImageResponse(
@@ -34,8 +34,7 @@ export async function GET(req: NextRequest) {
           background: "#141020",
           display: "flex",
           flexDirection: "column",
-          justifyContent: "space-between",
-          padding: "56px 70px 48px 70px",
+          padding: "56px 70px",
         }}
       >
         {/* TOP: logo */}
@@ -61,32 +60,34 @@ export async function GET(req: NextRequest) {
           </span>
         </div>
 
-        {/* MIDDLE: category badge + title */}
-        <div style={{ display: "flex", flexDirection: "column", gap: 24 }}>
-          <div style={{ display: "flex" }}>
+        {/* SPACER */}
+        <div style={{ flex: 1, display: "flex", flexDirection: "column", justifyContent: "center", gap: 24 }}>
+          {/* category badge */}
+          <div style={{ display: "flex", flexDirection: "row" }}>
             <div
               style={{
                 display: "flex",
-                alignItems: "center",
                 background: badge.bg,
                 color: badge.text,
-                fontSize: 16,
+                fontSize: 15,
                 fontWeight: 700,
-                padding: "7px 20px",
+                padding: "6px 18px",
                 borderRadius: 100,
               }}
             >
               {category.toUpperCase()}
             </div>
           </div>
+
+          {/* title */}
           <div
             style={{
               color: "#ffffff",
               fontSize: fontSize,
               fontWeight: 800,
-              lineHeight: 1.1,
-              maxWidth: 980,
+              lineHeight: 1.15,
               display: "flex",
+              maxWidth: 1000,
             }}
           >
             {displayTitle}
@@ -98,11 +99,11 @@ export async function GET(req: NextRequest) {
           <div style={{ display: "flex", alignItems: "center", gap: 16 }}>
             <div
               style={{
-                width: 50,
-                height: 50,
-                borderRadius: 25,
-                background: "rgba(225,255,130,0.15)",
-                border: "2px solid rgba(225,255,130,0.35)",
+                width: 48,
+                height: 48,
+                borderRadius: 24,
+                background: "#1e2d1e",
+                border: "2px solid #3a5a3a",
                 display: "flex",
                 alignItems: "center",
                 justifyContent: "center",
@@ -113,33 +114,19 @@ export async function GET(req: NextRequest) {
             >
               {initial}
             </div>
-            <div style={{ display: "flex", flexDirection: "column" }}>
+            <div style={{ display: "flex", flexDirection: "column", gap: 3 }}>
               <span style={{ color: "#ffffff", fontSize: 18, fontWeight: 600 }}>
                 {author}
               </span>
-              {date ? (
-                <span style={{ color: "rgba(255,255,255,0.4)", fontSize: 14, marginTop: 3 }}>
-                  {date}
-                </span>
-              ) : null}
+              <span style={{ color: "#555555", fontSize: 14 }}>
+                {date}
+              </span>
             </div>
           </div>
-          <span style={{ color: "rgba(255,255,255,0.3)", fontSize: 18 }}>
+          <span style={{ color: "#444444", fontSize: 18 }}>
             usehardal.com
           </span>
         </div>
-
-        {/* bottom accent bar */}
-        <div
-          style={{
-            position: "absolute",
-            bottom: 0,
-            left: 0,
-            width: 400,
-            height: 4,
-            background: "#E1FF82",
-          }}
-        />
       </div>
     ),
     { width: 1200, height: 630 }
