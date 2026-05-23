@@ -10,22 +10,20 @@ export async function GET(req: NextRequest) {
   const category = searchParams.get("category") || "Blog";
   const date = searchParams.get("date") || "";
 
-  // Category color map
-  const categoryColors: Record<string, string> = {
-    Engineering: "#7C3AED",
-    Product: "#2563EB",
-    Marketing: "#E1FF82",
-    Analytics: "#00C48C",
-    "Case Study": "#F59E0B",
-    Tutorial: "#10B981",
-    News: "#EF4444",
-    Blog: "#E1FF82",
+  const categoryColors: Record<string, { bg: string; text: string }> = {
+    Engineering: { bg: "#7C3AED", text: "#ffffff" },
+    Product:     { bg: "#2563EB", text: "#ffffff" },
+    Marketing:   { bg: "#E1FF82", text: "#141020" },
+    Analytics:   { bg: "#00C48C", text: "#ffffff" },
+    "Case Study":{ bg: "#F59E0B", text: "#141020" },
+    Tutorial:    { bg: "#10B981", text: "#ffffff" },
+    News:        { bg: "#EF4444", text: "#ffffff" },
+    Blog:        { bg: "#E1FF82", text: "#141020" },
   };
-  const badgeColor = categoryColors[category] || "#E1FF82";
-  const badgeText = ["Marketing", "Blog"].includes(category) ? "#141020" : "#ffffff";
-
-  // Truncate title for display
-  const displayTitle = title.length > 80 ? title.slice(0, 77) + "..." : title;
+  const badge = categoryColors[category] ?? { bg: "#E1FF82", text: "#141020" };
+  const displayTitle = title.length > 72 ? title.slice(0, 69) + "..." : title;
+  const fontSize = displayTitle.length > 50 ? 52 : 62;
+  const initial = author.charAt(0).toUpperCase();
 
   return new ImageResponse(
     (
@@ -37,42 +35,11 @@ export async function GET(req: NextRequest) {
           display: "flex",
           flexDirection: "column",
           justifyContent: "space-between",
-          padding: "60px 70px",
-          position: "relative",
-          overflow: "hidden",
+          padding: "56px 70px 48px 70px",
         }}
       >
-        {/* Background decorative circles */}
-        <div
-          style={{
-            position: "absolute",
-            top: -80,
-            right: -80,
-            width: 400,
-            height: 400,
-            borderRadius: "50%",
-            background: "rgba(225, 255, 130, 0.06)",
-            border: "1px solid rgba(225, 255, 130, 0.12)",
-            display: "flex",
-          }}
-        />
-        <div
-          style={{
-            position: "absolute",
-            top: 40,
-            right: 40,
-            width: 220,
-            height: 220,
-            borderRadius: "50%",
-            background: "rgba(225, 255, 130, 0.04)",
-            border: "1px solid rgba(225, 255, 130, 0.08)",
-            display: "flex",
-          }}
-        />
-
-        {/* Top: Logo area */}
-        <div style={{ display: "flex", alignItems: "center", gap: 16 }}>
-          {/* Hardal icon - using inline SVG paths */}
+        {/* TOP: logo */}
+        <div style={{ display: "flex", alignItems: "center", gap: 14 }}>
           <div
             style={{
               width: 44,
@@ -84,126 +51,96 @@ export async function GET(req: NextRequest) {
               justifyContent: "center",
             }}
           >
-            <svg
-              width="28"
-              height="28"
-              viewBox="0 0 512 512"
-              fill="none"
-            >
-              <path
-                d="M363.511 188.242C367.886 183.867 375.066 183.866 379.441 188.242L379.526 188.157C401.491 210.217 401.492 245.936 379.526 267.909L267.947 379.522C245.894 401.493 210.186 401.493 188.22 379.522C183.845 375.145 183.846 367.964 188.22 363.587L363.511 188.242Z"
-                fill="#141020"
-              />
-              <path
-                d="M243.967 132.479C266.02 110.507 301.729 110.507 323.694 132.479C328.069 136.855 328.069 144.036 323.694 148.414L148.404 323.758C144.028 328.134 136.849 328.134 132.474 323.758C110.509 301.698 110.509 265.979 132.474 244.006L243.967 132.479Z"
-                fill="#141020"
-              />
+            <svg width="26" height="26" viewBox="0 0 512 512" fill="none">
+              <path d="M363.511 188.242C367.886 183.867 375.066 183.866 379.441 188.242L379.526 188.157C401.491 210.217 401.492 245.936 379.526 267.909L267.947 379.522C245.894 401.493 210.186 401.493 188.22 379.522C183.845 375.145 183.846 367.964 188.22 363.587L363.511 188.242Z" fill="#141020"/>
+              <path d="M243.967 132.479C266.02 110.507 301.729 110.507 323.694 132.479C328.069 136.855 328.069 144.036 323.694 148.414L148.404 323.758C144.028 328.134 136.849 328.134 132.474 323.758C110.509 301.698 110.509 265.979 132.474 244.006L243.967 132.479Z" fill="#141020"/>
             </svg>
           </div>
-          <span style={{ color: "#E1FF82", fontSize: 26, fontWeight: 700, letterSpacing: "-0.5px" }}>
+          <span style={{ color: "#E1FF82", fontSize: 28, fontWeight: 700 }}>
             hardal
           </span>
         </div>
 
-        {/* Middle: Title */}
-        <div style={{ display: "flex", flexDirection: "column", gap: 20, flex: 1, justifyContent: "center", paddingRight: 100 }}>
-          {/* Category badge */}
+        {/* MIDDLE: category + title */}
+        <div style={{ display: "flex", flexDirection: "column", gap: 24 }}>
           <div
             style={{
-              display: "inline-flex",
+              display: "flex",
               alignItems: "center",
-              background: badgeColor,
-              color: badgeText,
+              background: badge.bg,
+              color: badge.text,
               fontSize: 16,
               fontWeight: 700,
-              padding: "6px 18px",
+              padding: "7px 20px",
               borderRadius: 100,
               width: "fit-content",
-              letterSpacing: "0.5px",
-              textTransform: "uppercase",
+              letterSpacing: 1,
             }}
           >
-            {category}
+            {category.toUpperCase()}
           </div>
-
-          {/* Title */}
           <div
             style={{
               color: "#ffffff",
-              fontSize: displayTitle.length > 50 ? 52 : 62,
+              fontSize: fontSize,
               fontWeight: 800,
               lineHeight: 1.1,
-              letterSpacing: "-1px",
+              maxWidth: 980,
             }}
           >
             {displayTitle}
           </div>
         </div>
 
-        {/* Bottom: Author + Date + domain */}
-        <div
-          style={{
-            display: "flex",
-            alignItems: "center",
-            justifyContent: "space-between",
-          }}
-        >
+        {/* BOTTOM: author + domain */}
+        <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between" }}>
           <div style={{ display: "flex", alignItems: "center", gap: 16 }}>
-            {/* Author avatar placeholder */}
             <div
               style={{
-                width: 48,
-                height: 48,
-                borderRadius: "50%",
-                background: "rgba(225, 255, 130, 0.15)",
-                border: "2px solid rgba(225, 255, 130, 0.3)",
+                width: 50,
+                height: 50,
+                borderRadius: 25,
+                background: "rgba(225,255,130,0.15)",
+                border: "2px solid rgba(225,255,130,0.35)",
                 display: "flex",
                 alignItems: "center",
                 justifyContent: "center",
                 color: "#E1FF82",
-                fontSize: 18,
+                fontSize: 20,
                 fontWeight: 700,
               }}
             >
-              {author.charAt(0).toUpperCase()}
+              {initial}
             </div>
-            <div style={{ display: "flex", flexDirection: "column", gap: 2 }}>
-              <span style={{ color: "#ffffff", fontSize: 18, fontWeight: 600 }}>{author}</span>
-              {date && (
-                <span style={{ color: "rgba(255,255,255,0.4)", fontSize: 15 }}>{date}</span>
-              )}
+            <div style={{ display: "flex", flexDirection: "column" }}>
+              <span style={{ color: "#ffffff", fontSize: 18, fontWeight: 600 }}>
+                {author}
+              </span>
+              {date ? (
+                <span style={{ color: "rgba(255,255,255,0.4)", fontSize: 14, marginTop: 3 }}>
+                  {date}
+                </span>
+              ) : null}
             </div>
           </div>
-
-          <div
-            style={{
-              color: "rgba(255,255,255,0.3)",
-              fontSize: 18,
-              fontWeight: 500,
-              letterSpacing: "0.5px",
-            }}
-          >
+          <span style={{ color: "rgba(255,255,255,0.3)", fontSize: 18 }}>
             usehardal.com
-          </div>
+          </span>
         </div>
 
-        {/* Bottom accent line */}
+        {/* bottom accent bar */}
         <div
           style={{
             position: "absolute",
             bottom: 0,
             left: 0,
-            right: 0,
+            width: 400,
             height: 4,
-            background: "linear-gradient(90deg, #E1FF82 0%, transparent 60%)",
-            display: "flex",
+            background: "#E1FF82",
           }}
         />
       </div>
     ),
-    {
-      width: 1200,
-      height: 630,
-    }
+    { width: 1200, height: 630 }
   );
 }
