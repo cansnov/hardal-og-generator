@@ -15,6 +15,17 @@ const CATEGORIES = [
   "Analytics", "Case Study", "Tutorial", "News",
 ];
 
+const CATEGORY_COLORS: Record<string, string> = {
+  Engineering: "#A082FF",
+  Product: "#2563EB",
+  Marketing: "#E1FF82",
+  Analytics: "#00C48C",
+  "Case Study": "#F59E0B",
+  Tutorial: "#10B981",
+  News: "#EF4444",
+  Blog: "#E1FF82",
+};
+
 const defaultPost: PostMeta = {
   id: "1",
   title: "How Server-Side Tracking Recovers Your Lost Conversion Data",
@@ -39,6 +50,7 @@ export default function Home() {
   const [tab, setTab] = useState<"single" | "bulk">("single");
   const [downloading, setDownloading] = useState<string | null>(null);
   const [bulkDownloading, setBulkDownloading] = useState(false);
+  const [dragOver, setDragOver] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
 
   const base = typeof window !== "undefined" ? window.location.origin : "";
@@ -86,281 +98,473 @@ export default function Home() {
     });
   };
 
-  const handleCSV = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    if (!file) return;
+  const handleFile = (file: File) => {
     const reader = new FileReader();
     reader.onload = (ev) => {
-      const text = ev.target?.result as string;
-      const parsed = parseCSV(text);
+      const parsed = parseCSV(ev.target?.result as string);
       setBulkPosts(parsed);
       setTab("bulk");
     };
     reader.readAsText(file);
   };
 
-  // Styles
-  const s = {
-    container: { maxWidth: 960, margin: "0 auto", padding: "40px 20px" },
-    header: { display: "flex", alignItems: "center", gap: 14, marginBottom: 40 },
-    logo: { width: 36, height: 36, background: "#E1FF82", borderRadius: 8, display: "flex", alignItems: "center", justifyContent: "center" },
-    logoText: { fontSize: 22, fontWeight: 700, color: "#E1FF82" },
-    tabs: { display: "flex", gap: 4, marginBottom: 32, background: "#1a1a1a", borderRadius: 10, padding: 4, width: "fit-content" },
-    tab: (active: boolean): React.CSSProperties => ({
-      padding: "8px 22px", borderRadius: 8, fontSize: 14, fontWeight: 600, cursor: "pointer",
-      background: active ? "#E1FF82" : "transparent",
-      color: active ? "#141020" : "#888",
-      border: "none", transition: "all 0.15s",
-    }),
-    grid: { display: "grid", gridTemplateColumns: "1fr 1fr", gap: 32 } as React.CSSProperties,
-    card: { background: "#1a1a1a", borderRadius: 16, padding: 28 },
-    label: { display: "block", fontSize: 12, fontWeight: 600, color: "#888", marginBottom: 8, textTransform: "uppercase" as const, letterSpacing: "0.5px" },
-    input: { width: "100%", background: "#252525", border: "1px solid #333", borderRadius: 8, padding: "10px 14px", color: "#fff", fontSize: 15, outline: "none", boxSizing: "border-box" as const, fontFamily: "inherit" },
-    select: { width: "100%", background: "#252525", border: "1px solid #333", borderRadius: 8, padding: "10px 14px", color: "#fff", fontSize: 15, outline: "none", boxSizing: "border-box" as const, fontFamily: "inherit" },
-    textarea: { width: "100%", background: "#252525", border: "1px solid #333", borderRadius: 8, padding: "10px 14px", color: "#fff", fontSize: 15, outline: "none", boxSizing: "border-box" as const, fontFamily: "inherit", resize: "vertical" as const, minHeight: 80 },
-    btnPrimary: { background: "#E1FF82", color: "#141020", border: "none", borderRadius: 8, padding: "12px 24px", fontSize: 15, fontWeight: 700, cursor: "pointer", width: "100%" },
-    btnSecondary: { background: "#252525", color: "#fff", border: "1px solid #333", borderRadius: 8, padding: "10px 20px", fontSize: 14, fontWeight: 600, cursor: "pointer" },
-    previewWrap: { borderRadius: 12, overflow: "hidden", background: "#252525", aspectRatio: "1200/630" },
-    fieldGap: { marginBottom: 18 },
-    sectionTitle: { fontSize: 20, fontWeight: 700, marginBottom: 24, color: "#fff" },
-    csvZone: { border: "2px dashed #333", borderRadius: 12, padding: "40px 24px", textAlign: "center" as const, cursor: "pointer", transition: "border-color 0.15s" },
-    tableWrap: { overflowX: "auto" as const, marginTop: 24 },
-    table: { width: "100%", borderCollapse: "collapse" as const, fontSize: 13 },
-    th: { textAlign: "left" as const, padding: "10px 12px", color: "#888", fontWeight: 600, borderBottom: "1px solid #2a2a2a", whiteSpace: "nowrap" as const },
-    td: { padding: "10px 12px", borderBottom: "1px solid #1f1f1f", color: "#ccc", verticalAlign: "middle" as const },
+  const handleCSV = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (file) handleFile(file);
   };
 
+  const badgeColor = CATEGORY_COLORS[post.category] ?? "#E1FF82";
+  const badgeTextDark = ["Marketing", "Blog", "Case Study"].includes(post.category);
+
   return (
-    <div style={s.container}>
+    <>
+      <style>{`
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+        :root {
+          --navy: #141020;
+          --purple: #A082FF;
+          --green: #E1FF82;
+          --surface: #1C1828;
+          --surface2: #241F33;
+          --surface3: #2E2844;
+          --border: rgba(160,130,255,0.15);
+          --text: #FFFFFF;
+          --text-dim: rgba(255,255,255,0.5);
+          --text-faint: rgba(255,255,255,0.25);
+          --radius: 16px;
+          --radius-sm: 10px;
+        }
+        body {
+          background: var(--navy);
+          color: var(--text);
+          font-family: 'Geist', -apple-system, BlinkMacSystemFont, sans-serif;
+          min-height: 100vh;
+        }
+        input, textarea, select {
+          font-family: inherit;
+          font-size: 15px;
+          color: var(--text);
+          background: var(--surface3);
+          border: 1.5px solid var(--border);
+          border-radius: var(--radius-sm);
+          padding: 12px 14px;
+          width: 100%;
+          outline: none;
+          transition: border-color 0.2s;
+          -webkit-appearance: none;
+        }
+        input:focus, textarea:focus, select:focus {
+          border-color: var(--purple);
+        }
+        textarea { resize: vertical; min-height: 80px; line-height: 1.5; }
+        select { cursor: pointer; }
+        button { font-family: inherit; cursor: pointer; border: none; }
+        .fab {
+          position: fixed;
+          bottom: 24px;
+          right: 20px;
+          left: 20px;
+          background: var(--green);
+          color: var(--navy);
+          font-size: 16px;
+          font-weight: 800;
+          padding: 17px;
+          border-radius: 100px;
+          text-align: center;
+          box-shadow: 0 8px 32px rgba(225,255,130,0.3);
+          transition: transform 0.15s, box-shadow 0.15s;
+          z-index: 100;
+          display: flex;
+          align-items: center;
+          justify-content: center;
+          gap: 8px;
+        }
+        .fab:active { transform: scale(0.97); }
+        .fab:disabled { opacity: 0.6; }
+        @media (min-width: 768px) {
+          .fab { display: none; }
+        }
+        .chip {
+          display: inline-flex;
+          align-items: center;
+          padding: 4px 12px;
+          border-radius: 100px;
+          font-size: 12px;
+          font-weight: 700;
+          letter-spacing: 0.5px;
+          text-transform: uppercase;
+        }
+        .preview-img {
+          width: 100%;
+          aspect-ratio: 1200/630;
+          border-radius: var(--radius-sm);
+          display: block;
+          background: var(--surface3);
+          object-fit: cover;
+        }
+        .card {
+          background: var(--surface);
+          border: 1.5px solid var(--border);
+          border-radius: var(--radius);
+          padding: 20px;
+        }
+        .field { margin-bottom: 16px; }
+        .label {
+          display: block;
+          font-size: 11px;
+          font-weight: 700;
+          letter-spacing: 0.8px;
+          text-transform: uppercase;
+          color: var(--text-dim);
+          margin-bottom: 7px;
+        }
+        .tab-bar {
+          display: flex;
+          background: var(--surface2);
+          border-radius: 100px;
+          padding: 4px;
+          gap: 4px;
+          width: fit-content;
+          margin-bottom: 20px;
+        }
+        .tab-btn {
+          padding: 9px 20px;
+          border-radius: 100px;
+          font-size: 14px;
+          font-weight: 600;
+          transition: all 0.2s;
+          white-space: nowrap;
+        }
+        .tab-btn.active {
+          background: var(--purple);
+          color: var(--navy);
+        }
+        .tab-btn:not(.active) {
+          background: transparent;
+          color: var(--text-dim);
+        }
+        .section-title {
+          font-size: 13px;
+          font-weight: 700;
+          letter-spacing: 0.5px;
+          text-transform: uppercase;
+          color: var(--text-dim);
+          margin-bottom: 12px;
+        }
+        .drop-zone {
+          border: 2px dashed var(--border);
+          border-radius: var(--radius);
+          padding: 40px 24px;
+          text-align: center;
+          transition: border-color 0.2s, background 0.2s;
+          cursor: pointer;
+        }
+        .drop-zone.over {
+          border-color: var(--purple);
+          background: rgba(160,130,255,0.06);
+        }
+        .btn-secondary {
+          background: var(--surface3);
+          color: var(--text);
+          border: 1.5px solid var(--border);
+          border-radius: var(--radius-sm);
+          padding: 10px 18px;
+          font-size: 13px;
+          font-weight: 600;
+          transition: background 0.15s;
+        }
+        .btn-secondary:active { background: var(--surface2); }
+        .bulk-dl-btn {
+          background: var(--purple);
+          color: var(--navy);
+          font-weight: 800;
+          font-size: 14px;
+          padding: 12px 24px;
+          border-radius: var(--radius-sm);
+          transition: opacity 0.15s;
+        }
+        .bulk-dl-btn:disabled { opacity: 0.6; }
+        table { width: 100%; border-collapse: collapse; font-size: 13px; }
+        th { text-align: left; padding: 10px 12px; color: var(--text-dim); font-weight: 600; border-bottom: 1px solid var(--border); }
+        td { padding: 10px 12px; border-bottom: 1px solid rgba(255,255,255,0.04); color: rgba(255,255,255,0.8); vertical-align: middle; }
+        .api-box {
+          background: var(--surface2);
+          border: 1.5px solid var(--border);
+          border-radius: var(--radius-sm);
+          padding: 14px 16px;
+          margin-top: 16px;
+        }
+        @media (min-width: 768px) {
+          .desktop-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 24px;
+            align-items: start;
+          }
+          .desktop-dl-btn {
+            display: flex !important;
+          }
+        }
+        .desktop-dl-btn {
+          display: none;
+          background: var(--green);
+          color: var(--navy);
+          font-weight: 800;
+          font-size: 15px;
+          padding: 15px;
+          border-radius: var(--radius-sm);
+          width: 100%;
+          align-items: center;
+          justify-content: center;
+          gap: 8px;
+          margin-top: 8px;
+          transition: opacity 0.15s;
+        }
+        .desktop-dl-btn:disabled { opacity: 0.6; }
+      `}</style>
+
       {/* Header */}
-      <div style={s.header}>
-        <div style={s.logo}>
-          <svg width="22" height="22" viewBox="0 0 512 512" fill="none">
-            <path d="M363.511 188.242C367.886 183.867 375.066 183.866 379.441 188.242L379.526 188.157C401.491 210.217 401.492 245.936 379.526 267.909L267.947 379.522C245.894 401.493 210.186 401.493 188.22 379.522C183.845 375.145 183.846 367.964 188.22 363.587L363.511 188.242Z" fill="#141020"/>
-            <path d="M243.967 132.479C266.02 110.507 301.729 110.507 323.694 132.479C328.069 136.855 328.069 144.036 323.694 148.414L148.404 323.758C144.028 328.134 136.849 328.134 132.474 323.758C110.509 301.698 110.509 265.979 132.474 244.006L243.967 132.479Z" fill="#141020"/>
-          </svg>
-        </div>
-        <span style={s.logoText}>hardal</span>
-        <span style={{ color: "#444", fontSize: 18, marginLeft: 4 }}>/</span>
-        <span style={{ color: "#888", fontSize: 16 }}>OG Image Generator</span>
-      </div>
-
-      {/* Tabs */}
-      <div style={s.tabs}>
-        <button style={s.tab(tab === "single")} onClick={() => setTab("single")}>Single Post</button>
-        <button style={s.tab(tab === "bulk")} onClick={() => setTab("bulk")}>Bulk / CSV {bulkPosts.length > 0 && `(${bulkPosts.length})`}</button>
-      </div>
-
-      {/* SINGLE TAB */}
-      {tab === "single" && (
-        <div style={s.grid}>
-          {/* Form */}
-          <div style={s.card}>
-            <p style={s.sectionTitle}>Post Metadata</p>
-
-            <div style={s.fieldGap}>
-              <label style={s.label}>Title</label>
-              <textarea
-                style={s.textarea}
-                value={post.title}
-                onChange={(e) => setPost({ ...post, title: e.target.value })}
-                placeholder="Blog post title..."
-                rows={3}
-              />
-            </div>
-
-            <div style={s.fieldGap}>
-              <label style={s.label}>Author</label>
-              <input
-                style={s.input}
-                value={post.author}
-                onChange={(e) => setPost({ ...post, author: e.target.value })}
-                placeholder="Author name"
-              />
-            </div>
-
-            <div style={s.fieldGap}>
-              <label style={s.label}>Category</label>
-              <select
-                style={s.select}
-                value={post.category}
-                onChange={(e) => setPost({ ...post, category: e.target.value })}
-              >
-                {CATEGORIES.map((c) => <option key={c}>{c}</option>)}
-              </select>
-            </div>
-
-            <div style={{ ...s.fieldGap, marginBottom: 28 }}>
-              <label style={s.label}>Date</label>
-              <input
-                style={s.input}
-                value={post.date}
-                onChange={(e) => setPost({ ...post, date: e.target.value })}
-                placeholder="e.g. May 2026"
-              />
-            </div>
-
-            <button style={s.btnPrimary} onClick={() => downloadImage(post)} disabled={!!downloading}>
-              {downloading === post.id ? "Downloading..." : "⬇ Download Image (1200×630)"}
-            </button>
-
-            <p style={{ marginTop: 14, fontSize: 12, color: "#555", textAlign: "center" }}>
-              PNG • 1200 × 630px • OG-ready
-            </p>
+      <header style={{ padding: "20px 20px 0", maxWidth: 900, margin: "0 auto" }}>
+        <div style={{ display: "flex", alignItems: "center", gap: 12, paddingBottom: 20, borderBottom: "1.5px solid var(--border)" }}>
+          <div style={{ width: 38, height: 38, background: "var(--green)", borderRadius: 10, display: "flex", alignItems: "center", justifyContent: "center", flexShrink: 0 }}>
+            <svg width="22" height="22" viewBox="0 0 512 512" fill="none">
+              <path d="M363.511 188.242C367.886 183.867 375.066 183.866 379.441 188.242L379.526 188.157C401.491 210.217 401.492 245.936 379.526 267.909L267.947 379.522C245.894 401.493 210.186 401.493 188.22 379.522C183.845 375.145 183.846 367.964 188.22 363.587L363.511 188.242Z" fill="#141020"/>
+              <path d="M243.967 132.479C266.02 110.507 301.729 110.507 323.694 132.479C328.069 136.855 328.069 144.036 323.694 148.414L148.404 323.758C144.028 328.134 136.849 328.134 132.474 323.758C110.509 301.698 110.509 265.979 132.474 244.006L243.967 132.479Z" fill="#141020"/>
+            </svg>
           </div>
-
-          {/* Preview */}
           <div>
-            <p style={{ ...s.sectionTitle, marginBottom: 14 }}>Live Preview</p>
-            <div style={s.previewWrap}>
+            <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
+              <span style={{ fontSize: 18, fontWeight: 800, color: "var(--green)" }}>hardal</span>
+              <span style={{ color: "var(--text-faint)" }}>/</span>
+              <span style={{ fontSize: 14, color: "var(--text-dim)" }}>OG Generator</span>
+            </div>
+            <p style={{ fontSize: 11, color: "var(--text-faint)", marginTop: 2 }}>Generate 1200×630 Open Graph images</p>
+          </div>
+        </div>
+      </header>
+
+      {/* Main */}
+      <main style={{ padding: "20px 20px 120px", maxWidth: 900, margin: "0 auto" }}>
+
+        {/* Tabs */}
+        <div className="tab-bar">
+          <button className={`tab-btn ${tab === "single" ? "active" : ""}`} onClick={() => setTab("single")}>
+            Single Post
+          </button>
+          <button className={`tab-btn ${tab === "bulk" ? "active" : ""}`} onClick={() => setTab("bulk")}>
+            Bulk / CSV {bulkPosts.length > 0 && `(${bulkPosts.length})`}
+          </button>
+        </div>
+
+        {/* SINGLE TAB */}
+        {tab === "single" && (
+          <div className="desktop-grid">
+            {/* Form */}
+            <div className="card">
+              <p className="section-title">Post Details</p>
+
+              <div className="field">
+                <label className="label">Title</label>
+                <textarea
+                  value={post.title}
+                  onChange={(e) => setPost({ ...post, title: e.target.value })}
+                  placeholder="Blog post title..."
+                  rows={3}
+                />
+              </div>
+
+              <div className="field">
+                <label className="label">Author</label>
+                <input
+                  value={post.author}
+                  onChange={(e) => setPost({ ...post, author: e.target.value })}
+                  placeholder="Author name"
+                />
+              </div>
+
+              <div className="field">
+                <label className="label">Category</label>
+                <div style={{ position: "relative" }}>
+                  <select
+                    value={post.category}
+                    onChange={(e) => setPost({ ...post, category: e.target.value })}
+                    style={{ paddingRight: 36 }}
+                  >
+                    {CATEGORIES.map((c) => <option key={c}>{c}</option>)}
+                  </select>
+                  <div style={{ position: "absolute", right: 14, top: "50%", transform: "translateY(-50%)", pointerEvents: "none" }}>
+                    <div className="chip" style={{ background: badgeColor, color: badgeTextDark ? "#141020" : "#fff", fontSize: 10 }}>
+                      {post.category}
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              <div className="field" style={{ marginBottom: 0 }}>
+                <label className="label">Date</label>
+                <input
+                  value={post.date}
+                  onChange={(e) => setPost({ ...post, date: e.target.value })}
+                  placeholder="e.g. May 2026"
+                />
+              </div>
+
+              {/* Desktop download button */}
+              <button
+                className="desktop-dl-btn"
+                onClick={() => downloadImage(post)}
+                disabled={!!downloading}
+              >
+                {downloading ? "⏳ Downloading..." : "⬇ Download Image (1200×630)"}
+              </button>
+            </div>
+
+            {/* Preview */}
+            <div>
+              <p className="section-title">Live Preview</p>
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img
+                key={previewUrl}
                 src={previewUrl}
                 alt="OG Preview"
-                style={{ width: "100%", height: "100%", objectFit: "cover", display: "block" }}
+                className="preview-img"
               />
-            </div>
-            <p style={{ marginTop: 10, fontSize: 12, color: "#555" }}>
-              Preview updates automatically as you type.
-            </p>
+              <p style={{ fontSize: 11, color: "var(--text-faint)", marginTop: 8 }}>
+                Updates automatically · PNG 1200×630px
+              </p>
 
-            {/* API info */}
-            <div style={{ marginTop: 20, background: "#1a1a1a", borderRadius: 10, padding: 16 }}>
-              <p style={{ fontSize: 12, color: "#888", fontWeight: 600, marginBottom: 8, textTransform: "uppercase", letterSpacing: "0.5px" }}>API Endpoint</p>
-              <code style={{ fontSize: 11, color: "#E1FF82", wordBreak: "break-all" }}>
-                /api/og?title=...&author=...&category=...&date=...
-              </code>
+              <div className="api-box">
+                <p style={{ fontSize: 10, fontWeight: 700, letterSpacing: 1, textTransform: "uppercase", color: "var(--text-dim)", marginBottom: 7 }}>API Endpoint</p>
+                <code style={{ fontSize: 11, color: "var(--purple)", wordBreak: "break-all", lineHeight: 1.6 }}>
+                  /api/og?title=...&author=...&category=...&date=...
+                </code>
+              </div>
             </div>
           </div>
-        </div>
-      )}
+        )}
 
-      {/* BULK TAB */}
-      {tab === "bulk" && (
-        <div>
-          {/* CSV Upload zone */}
-          <div
-            style={s.csvZone}
-            onClick={() => fileInputRef.current?.click()}
-            onDragOver={(e) => e.preventDefault()}
-            onDrop={(e) => {
-              e.preventDefault();
-              const file = e.dataTransfer.files[0];
-              if (file) {
-                const reader = new FileReader();
-                reader.onload = (ev) => {
-                  const parsed = parseCSV(ev.target?.result as string);
-                  setBulkPosts(parsed);
-                };
-                reader.readAsText(file);
-              }
-            }}
-          >
-            <p style={{ fontSize: 32, marginBottom: 8 }}>📂</p>
-            <p style={{ color: "#ccc", fontSize: 16, fontWeight: 600, margin: "0 0 6px" }}>
-              Drop CSV here or click to upload
-            </p>
-            <p style={{ color: "#555", fontSize: 13, margin: 0 }}>
-              Required columns: <code style={{ color: "#E1FF82" }}>title, author, category, date</code>
-            </p>
-            <input ref={fileInputRef} type="file" accept=".csv" style={{ display: "none" }} onChange={handleCSV} />
-          </div>
-
-          {/* Sample CSV download */}
-          <div style={{ marginTop: 16, display: "flex", gap: 12, alignItems: "center" }}>
-            <button
-              style={s.btnSecondary}
-              onClick={() => {
-                const csv = `title,author,category,date
-"How Server-Side Tracking Recovers Lost Data","Berkay Demirbaş","Engineering","May 2026"
-"GDPR Compliance Guide for E-Commerce Brands","Hardal Team","Marketing","April 2026"
-"Cookieless Analytics: The Complete Guide 2026","Barış Gürbüzler","Tutorial","March 2026"`;
-                const blob = new Blob([csv], { type: "text/csv" });
-                const a = document.createElement("a");
-                a.href = URL.createObjectURL(blob);
-                a.download = "hardal-og-sample.csv";
-                a.click();
+        {/* BULK TAB */}
+        {tab === "bulk" && (
+          <div>
+            <div
+              className={`drop-zone ${dragOver ? "over" : ""}`}
+              onClick={() => fileInputRef.current?.click()}
+              onDragOver={(e) => { e.preventDefault(); setDragOver(true); }}
+              onDragLeave={() => setDragOver(false)}
+              onDrop={(e) => {
+                e.preventDefault();
+                setDragOver(false);
+                const file = e.dataTransfer.files[0];
+                if (file) handleFile(file);
               }}
             >
-              ⬇ Download Sample CSV
-            </button>
-            {bulkPosts.length > 0 && (
+              <div style={{ fontSize: 40, marginBottom: 12 }}>📂</div>
+              <p style={{ fontWeight: 700, fontSize: 15, marginBottom: 6 }}>Drop CSV here or tap to upload</p>
+              <p style={{ color: "var(--text-dim)", fontSize: 13 }}>
+                Columns: <code style={{ color: "var(--purple)" }}>title, author, category, date</code>
+              </p>
+              <input ref={fileInputRef} type="file" accept=".csv" style={{ display: "none" }} onChange={handleCSV} />
+            </div>
+
+            <div style={{ display: "flex", gap: 10, marginTop: 14, flexWrap: "wrap" }}>
               <button
-                style={{ ...s.btnSecondary, borderColor: "#E1FF82", color: "#E1FF82" }}
-                onClick={() => setBulkPosts([])}
+                className="btn-secondary"
+                onClick={() => {
+                  const csv = `title,author,category,date\n"How Server-Side Tracking Recovers Lost Data","Berkay Demirbaş","Engineering","May 2026"\n"GDPR Compliance Guide for E-Commerce Brands","Hardal Team","Marketing","April 2026"\n"Cookieless Analytics: The Complete Guide 2026","Barış Gürbüzler","Tutorial","March 2026"`;
+                  const blob = new Blob([csv], { type: "text/csv" });
+                  const a = document.createElement("a");
+                  a.href = URL.createObjectURL(blob);
+                  a.download = "hardal-og-sample.csv";
+                  a.click();
+                }}
               >
-                Clear ({bulkPosts.length} posts)
+                ⬇ Sample CSV
               </button>
+              {bulkPosts.length > 0 && (
+                <button className="btn-secondary" onClick={() => setBulkPosts([])}>
+                  Clear ({bulkPosts.length})
+                </button>
+              )}
+            </div>
+
+            {bulkPosts.length > 0 && (
+              <>
+                <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginTop: 28, marginBottom: 12 }}>
+                  <p style={{ fontWeight: 700, fontSize: 15 }}>{bulkPosts.length} posts loaded</p>
+                  <button className="bulk-dl-btn" onClick={downloadAll} disabled={bulkDownloading}>
+                    {bulkDownloading ? "Downloading..." : `⬇ Download All`}
+                  </button>
+                </div>
+
+                <div className="card" style={{ padding: 0, overflowX: "auto" }}>
+                  <table>
+                    <thead>
+                      <tr>
+                        <th>#</th>
+                        <th>Title</th>
+                        <th style={{ display: "none" }}>Author</th>
+                        <th>Category</th>
+                        <th></th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {bulkPosts.map((p) => (
+                        <tr key={p.id}>
+                          <td style={{ color: "var(--text-faint)", width: 36 }}>{p.id}</td>
+                          <td style={{ maxWidth: 200 }}>
+                            <span style={{ fontSize: 13 }}>{p.title.length > 45 ? p.title.slice(0, 42) + "…" : p.title}</span>
+                          </td>
+                          <td>
+                            <span
+                              className="chip"
+                              style={{
+                                background: CATEGORY_COLORS[p.category] ?? "#E1FF82",
+                                color: ["Marketing","Blog","Case Study"].includes(p.category) ? "#141020" : "#fff",
+                                fontSize: 10,
+                              }}
+                            >
+                              {p.category}
+                            </span>
+                          </td>
+                          <td style={{ textAlign: "right" }}>
+                            <button
+                              onClick={() => downloadImage(p)}
+                              disabled={downloading === p.id}
+                              style={{ background: "transparent", color: "var(--purple)", fontSize: 20, padding: "4px 8px", fontWeight: 700 }}
+                            >
+                              {downloading === p.id ? "⏳" : "⬇"}
+                            </button>
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              </>
             )}
           </div>
+        )}
+      </main>
 
-          {/* Bulk table */}
-          {bulkPosts.length > 0 && (
-            <>
-              <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginTop: 32, marginBottom: 4 }}>
-                <p style={{ color: "#ccc", fontSize: 16, fontWeight: 600, margin: 0 }}>
-                  {bulkPosts.length} posts loaded
-                </p>
-                <button
-                  style={{ ...s.btnPrimary, width: "auto", padding: "10px 28px" }}
-                  onClick={downloadAll}
-                  disabled={bulkDownloading}
-                >
-                  {bulkDownloading ? "Downloading..." : `⬇ Download All (${bulkPosts.length})`}
-                </button>
-              </div>
-
-              <div style={s.tableWrap}>
-                <table style={s.table}>
-                  <thead>
-                    <tr>
-                      <th style={s.th}>#</th>
-                      <th style={s.th}>Title</th>
-                      <th style={s.th}>Author</th>
-                      <th style={s.th}>Category</th>
-                      <th style={s.th}>Date</th>
-                      <th style={s.th}>Preview</th>
-                      <th style={s.th}>Download</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {bulkPosts.map((p) => (
-                      <tr key={p.id}>
-                        <td style={{ ...s.td, color: "#555" }}>{p.id}</td>
-                        <td style={{ ...s.td, maxWidth: 260 }}>{p.title.length > 60 ? p.title.slice(0, 57) + "..." : p.title}</td>
-                        <td style={s.td}>{p.author}</td>
-                        <td style={s.td}>
-                          <span style={{ background: "#252525", padding: "3px 10px", borderRadius: 100, fontSize: 12 }}>{p.category}</span>
-                        </td>
-                        <td style={{ ...s.td, whiteSpace: "nowrap" }}>{p.date}</td>
-                        <td style={s.td}>
-                          <a
-                            href={buildOgUrl(base, p)}
-                            target="_blank"
-                            rel="noreferrer"
-                            style={{ color: "#E1FF82", fontSize: 12, textDecoration: "none" }}
-                          >
-                            Preview ↗
-                          </a>
-                        </td>
-                        <td style={s.td}>
-                          <button
-                            onClick={() => downloadImage(p)}
-                            disabled={downloading === p.id}
-                            style={{ background: "transparent", border: "none", color: "#888", cursor: "pointer", fontSize: 18, padding: "2px 6px" }}
-                          >
-                            {downloading === p.id ? "⏳" : "⬇"}
-                          </button>
-                        </td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
-            </>
-          )}
-        </div>
+      {/* FAB — mobile only */}
+      {tab === "single" && (
+        <button
+          className="fab"
+          onClick={() => downloadImage(post)}
+          disabled={!!downloading}
+        >
+          {downloading ? "⏳ Downloading..." : "⬇ Download Image (1200×630)"}
+        </button>
       )}
-    </div>
+      {tab === "bulk" && bulkPosts.length > 0 && (
+        <button
+          className="fab"
+          onClick={downloadAll}
+          disabled={bulkDownloading}
+        >
+          {bulkDownloading ? "⏳ Downloading..." : `⬇ Download All (${bulkPosts.length})`}
+        </button>
+      )}
+    </>
   );
 }
