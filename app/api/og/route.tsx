@@ -11,7 +11,7 @@ export async function GET(req: NextRequest) {
   const date = searchParams.get("date") || "";
 
   const categoryColors: Record<string, { bg: string; text: string }> = {
-    Engineering:  { bg: "#7C3AED", text: "#ffffff" },
+    Engineering:  { bg: "#A082FF", text: "#ffffff" },
     Product:      { bg: "#2563EB", text: "#ffffff" },
     Marketing:    { bg: "#E1FF82", text: "#141020" },
     Analytics:    { bg: "#00C48C", text: "#ffffff" },
