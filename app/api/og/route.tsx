@@ -11,14 +11,14 @@ export async function GET(req: NextRequest) {
   const date = searchParams.get("date") || "";
 
   const categoryColors: Record<string, { bg: string; text: string }> = {
-    Engineering: { bg: "#7C3AED", text: "#ffffff" },
-    Product:     { bg: "#2563EB", text: "#ffffff" },
-    Marketing:   { bg: "#E1FF82", text: "#141020" },
-    Analytics:   { bg: "#00C48C", text: "#ffffff" },
-    "Case Study":{ bg: "#F59E0B", text: "#141020" },
-    Tutorial:    { bg: "#10B981", text: "#ffffff" },
-    News:        { bg: "#EF4444", text: "#ffffff" },
-    Blog:        { bg: "#E1FF82", text: "#141020" },
+    Engineering:  { bg: "#7C3AED", text: "#ffffff" },
+    Product:      { bg: "#2563EB", text: "#ffffff" },
+    Marketing:    { bg: "#E1FF82", text: "#141020" },
+    Analytics:    { bg: "#00C48C", text: "#ffffff" },
+    "Case Study": { bg: "#F59E0B", text: "#141020" },
+    Tutorial:     { bg: "#10B981", text: "#ffffff" },
+    News:         { bg: "#EF4444", text: "#ffffff" },
+    Blog:         { bg: "#E1FF82", text: "#141020" },
   };
   const badge = categoryColors[category] ?? { bg: "#E1FF82", text: "#141020" };
   const displayTitle = title.length > 72 ? title.slice(0, 69) + "..." : title;
@@ -61,23 +61,23 @@ export async function GET(req: NextRequest) {
           </span>
         </div>
 
-        {/* MIDDLE: category + title */}
+        {/* MIDDLE: category badge + title */}
         <div style={{ display: "flex", flexDirection: "column", gap: 24 }}>
-          <div
-            style={{
-              display: "flex",
-              alignItems: "center",
-              background: badge.bg,
-              color: badge.text,
-              fontSize: 16,
-              fontWeight: 700,
-              padding: "7px 20px",
-              borderRadius: 100,
-              width: "fit-content",
-              letterSpacing: 1,
-            }}
-          >
-            {category.toUpperCase()}
+          <div style={{ display: "flex" }}>
+            <div
+              style={{
+                display: "flex",
+                alignItems: "center",
+                background: badge.bg,
+                color: badge.text,
+                fontSize: 16,
+                fontWeight: 700,
+                padding: "7px 20px",
+                borderRadius: 100,
+              }}
+            >
+              {category.toUpperCase()}
+            </div>
           </div>
           <div
             style={{
@@ -86,6 +86,7 @@ export async function GET(req: NextRequest) {
               fontWeight: 800,
               lineHeight: 1.1,
               maxWidth: 980,
+              display: "flex",
             }}
           >
             {displayTitle}
