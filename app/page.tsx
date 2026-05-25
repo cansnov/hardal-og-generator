@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useRef, useCallback } from "react";
+import JSZip from "jszip";
 
 interface PostMeta {
   id: string;
@@ -50,6 +51,7 @@ export default function Home() {
   const [tab, setTab] = useState<"single" | "bulk">("single");
   const [downloading, setDownloading] = useState<string | null>(null);
   const [bulkDownloading, setBulkDownloading] = useState(false);
+  const [zipDownloading, setZipDownloading] = useState(false);
   const [dragOver, setDragOver] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
 
@@ -80,6 +82,27 @@ export default function Home() {
     }
     setBulkDownloading(false);
   }, [bulkPosts, downloadImage]);
+
+  const downloadZip = useCallback(async () => {
+    setZipDownloading(true);
+    try {
+      const zip = new JSZip();
+      for (const p of bulkPosts) {
+        const url = buildOgUrl(base, p);
+        const res = await fetch(url);
+        const blob = await res.blob();
+        const slug = p.title.toLowerCase().replace(/[^a-z0-9]+/g, "-").slice(0, 50);
+        zip.file(`hardal-og-${slug}.png`, blob);
+      }
+      const content = await zip.generateAsync({ type: "blob" });
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(content);
+      a.download = "hardal-og-images.zip";
+      a.click();
+    } finally {
+      setZipDownloading(false);
+    }
+  }, [bulkPosts, base]);
 
   const parseCSV = (text: string): PostMeta[] => {
     const lines = text.trim().split("\n");
@@ -489,11 +512,16 @@ export default function Home() {
 
             {bulkPosts.length > 0 && (
               <>
-                <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginTop: 28, marginBottom: 12 }}>
+                <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginTop: 28, marginBottom: 12, flexWrap: "wrap", gap: 10 }}>
                   <p style={{ fontWeight: 700, fontSize: 15 }}>{bulkPosts.length} posts loaded</p>
-                  <button className="bulk-dl-btn" onClick={downloadAll} disabled={bulkDownloading}>
-                    {bulkDownloading ? "Downloading..." : `⬇ Download All`}
-                  </button>
+                  <div style={{ display: "flex", gap: 8 }}>
+                    <button className="btn-secondary" onClick={downloadAll} disabled={bulkDownloading || zipDownloading}>
+                      {bulkDownloading ? "⏳ Downloading..." : "⬇ Download All"}
+                    </button>
+                    <button className="bulk-dl-btn" onClick={downloadZip} disabled={zipDownloading || bulkDownloading}>
+                      {zipDownloading ? "⏳ Zipping..." : "⬇ Download ZIP"}
+                    </button>
+                  </div>
                 </div>
 
                 <div className="card" style={{ padding: 0, overflowX: "auto" }}>
@@ -559,10 +587,10 @@ export default function Home() {
       {tab === "bulk" && bulkPosts.length > 0 && (
         <button
           className="fab"
-          onClick={downloadAll}
-          disabled={bulkDownloading}
+          onClick={downloadZip}
+          disabled={zipDownloading || bulkDownloading}
         >
-          {bulkDownloading ? "⏳ Downloading..." : `⬇ Download All (${bulkPosts.length})`}
+          {zipDownloading ? "⏳ Zipping..." : `⬇ Download ZIP (${bulkPosts.length})`}
         </button>
       )}
     </>
